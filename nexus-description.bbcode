@@ -1,0 +1,90 @@
+[size=4][b]Your chemists fetch their own ingredients.[/b][/size]
+
+A mixing station runs out of Cuke and just... stops. The chemist is standing right next to it.
+The Cuke is in a rack across the room. And nothing happens until a handler walks over with it.
+
+"Why can't the chemist fill his own station?" is the question everyone asks eventually. Now he can.
+
+[size=3][b]Why this matters more than it sounds[/b][/size]
+
+Every property has a hard cap on employees. Handlers spend a large part of their day carrying
+ingredients that the chemist standing next to the station could have fetched himself. Move that
+work across and the freed handler slots become automation you cannot buy any other way — more
+routes for the things only a handler can do.
+
+[size=3][b]What it does[/b][/size]
+
+Pick a supply rack on the chemist's clipboard, exactly like a botanist's Supplies field. When
+that chemist has nothing to do, he checks his own stations and tops up whatever is running low.
+
+[list]
+[*][b]Mixing stations[/b] — mixers
+[*][b]Chemistry stations[/b] — phosphorus, acid, pseudo
+[*][b]Cauldrons[/b] — leaves and gasoline
+[*][b]Lab ovens[/b] — off by default, see below
+[/list]
+
+He uses the game's own delivery behaviour, so he walks, picks up and puts down exactly like a
+handler does. No teleporting, no items appearing out of nowhere, no shopping with your bank
+balance.
+
+[size=3][b]It plays by the rules[/b][/size]
+
+[list]
+[*][b]No pay, no work.[/b] Unpaid chemists fetch nothing, same as they cook nothing.
+[*][b]Off the clock is off the clock.[/b] They stop at 4 AM with everyone else.
+[*][b]Never interrupts.[/b] A chemist mid-cook is left alone; supply runs happen between jobs.
+[*][b]No supplies picked, nothing happens.[/b] Chemists only touch the rack you point them at.
+[/list]
+
+[size=3][b]You already know how to control it[/b][/size]
+
+The mod never decides what belongs where — the station does. A mixer slot takes mixers, a
+product slot takes unpackaged product, and any slot filter you set narrows that further. So if
+you want one station to only ever receive Banana, set the slot filter and that is that.
+
+Two things follow from this that are worth knowing up front:
+
+[b]Packaged product cannot go into a station.[/b] Jars and bricks are refused by the game, not
+by this mod. Only loose product is ever accepted, which is why product delivery is off by
+default.
+
+[b]Lab ovens are off by default.[/b] Their input slot accepts almost anything, and in most
+setups an oven is fed by a cauldron rather than from storage. Left on, a chemist will
+cheerfully carry gasoline into an oven that was waiting for cocaine base. Put a slot filter on
+the oven so it says what belongs there, then turn [i]FillLabOvens[/i] on.
+
+[size=3][b]Settings[/b][/size]
+
+In [i]UserData/MelonPreferences.cfg[/i] under [i]SmartChemist[/i]. Press [b]F9[/b] in game to
+re-read them without restarting.
+
+[list]
+[*][b]MaxPerTrip[/b] (20) — an ingredient slot holds 20, so one trip fills it. Raise it if you
+use a mod that increases stack sizes.
+[*][b]MinPerTrip[/b] (5) — never walk for fewer items than this, unless the slot is empty.
+Stops a chemist crossing the room to deliver the one item that still fitted.
+[*][b]RequireSupplyRack[/b] (on) — only use the rack picked on the clipboard. Turn off to let
+chemists use any rack on the property.
+[*][b]FillLabOvens[/b] (off), [b]FillProductSlot[/b] (off) — see above.
+[*][b]FillMixingStations[/b], [b]FillChemistryStations[/b], [b]FillCauldrons[/b] — all on.
+[*][b]CheckIntervalSeconds[/b] (2), [b]Debug[/b] (off).
+[/list]
+
+[size=3][b]Compatibility[/b][/size]
+
+Built against Schedule I 0.4.6f13. It hooks a single game method and only ever hands work to
+chemists that are already idle, so it does not compete with mods that change what handlers do.
+Runs alongside Smart Handlers and Smart Slot Filter.
+
+Multiplayer is untested — it is not expected to misbehave, but I have not tried it. Tell me if
+you do.
+
+[size=3][b]Something not working?[/b][/size]
+
+Set [i]Debug = true[/i] and the mod writes down why every chemist is or is not fetching. Check
+the pinned post before reporting — the common cases are answered there.
+
+[size=3][b]Source[/b][/size]
+
+MIT licensed. Copy it, change it, re-upload it with credit.

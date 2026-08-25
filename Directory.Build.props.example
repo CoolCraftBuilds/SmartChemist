@@ -1,0 +1,6 @@
+<!-- Copy to Directory.Build.props (gitignored) if the game is not on the default path. -->
+<Project>
+  <PropertyGroup>
+    <GameDir>D:\SteamLibrary\steamapps\common\Schedule I</GameDir>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,69 @@
+[size=4][b]Read this before posting a bug[/b][/size]
+
+Most reports are one of these. Set [i]Debug = true[/i] in [i]UserData/MelonPreferences.cfg[/i]
+under [i]SmartChemist[/i] and press [b]F9[/b] — the mod then writes down why every chemist is
+or is not fetching, and the answer is usually in there.
+
+[size=3][b]1. Nothing happens at all[/b][/size]
+
+[list]
+[*]No [b]MelonLoader[/b] installed. This is a MelonLoader mod, not a Vortex-only drop-in.
+[*]The DLL landed in the game folder instead of [i]Mods\[/i]. It has to be
+[i]Schedule I\Mods\SmartChemist.dll[/i].
+[*][b]MLVScan renamed it to SmartChemist.dll.di[/b]. That mod disables anything it does not
+recognise. Rename it back and add [i]SmartChemist[/i] to [i]WhitelistedMods[/i] under
+[i][MLVScan][/i] in its config.
+[/list]
+
+[size=3][b]2. A chemist just stands there[/b][/size]
+
+This is the common one, and it is nearly always deliberate. With Debug on you get a line
+saying which:
+
+[list]
+[*][b]no supply rack picked on the clipboard[/b] — open the chemist's clipboard and choose one
+in the Supplies row. Nothing happens until you do; that is on purpose, so chemists stay out of
+storage you did not offer them.
+[*][b]may not work right now (paid today: False)[/b] — pay your staff.
+[*][b]may not work right now (paid today: True)[/b] — it is past 4 AM. They are off the clock,
+same as for cooking.
+[*][b]nothing needed: N input slots checked ... none with room for 5+[/b] — everything is
+either full or nearly full. [i]MinPerTrip[/i] stops a chemist walking across the room to
+deliver one item. Lower it if you want him to top up sooner.
+[*][b]working[/b] / [b]carrying[/b] — he is busy. Supply runs happen between jobs; the mod
+never pulls a chemist off a cook.
+[/list]
+
+[size=3][b]3. He refuses to bring my product[/b][/size]
+
+Mixing stations only accept [b]unpackaged[/b] product. Jars and bricks are refused by the game
+itself, not by this mod, so a rack full of packaged product is a rack he cannot use. Loose
+product — straight out of a station's output — works. Product delivery is also off by default:
+turn on [i]FillProductSlot[/i].
+
+[size=3][b]4. He ignores a particular rack[/b][/size]
+
+Employees cannot reach every container. Lockers and safes usually have a single access point
+and no NPC can use them; storage racks have four. With Debug on you will see the route being
+skipped once, and it is then remembered for a minute. Move the ingredients to a proper storage
+rack.
+
+[size=3][b]5. He put gasoline in my lab oven[/b][/size]
+
+Only possible if you turned [i]FillLabOvens[/i] on. An oven's input slot accepts almost
+anything, so without a slot filter the chemist has no way of knowing what belongs there. Set
+the filter, or leave the setting off — ovens are normally fed by a cauldron anyway.
+
+[size=3][b]6. Things went strange after I removed other mods[/b][/size]
+
+Loading a save without the mods that created its items or raised its stack sizes leaves the
+world in a state the game does not expect — including slots holding more than vanilla allows.
+That can strand an employee mid-delivery. Take the item out by hand to free them. This happens
+with or without Smart Chemist.
+
+[size=3][b]Still stuck?[/b][/size]
+
+Post the whole [i]MelonLoader/Latest.log[/i] — the full file, not a screenshot of the red
+lines. Say which chemist, which station, and what you expected instead. With Debug on that file
+contains the mod's reasoning for every decision it made, which is usually enough to answer
+without guessing.
