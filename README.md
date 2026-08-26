@@ -1,4 +1,4 @@
-# Smart Chemist
+# Smart Chemists
 
 Chemists fetch their own ingredients.
 
