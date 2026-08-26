@@ -26,3 +26,6 @@ Latest.log
 # Mod page images: inputs for the listing, not build output.
 !art/
 art/logo-sheet.png
+
+# Grid-size preview, regenerated on demand
+art/_check-*.png
