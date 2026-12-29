@@ -61,6 +61,10 @@ namespace SmartChemist
         {
             try { ConfigUI.Build(__instance, configs); }
             catch (Exception e) { Mod.Log.Error($"[ui] supplies row failed: {e.Message}"); }
+
+            // Apart from the row above, so that losing one does not cost the other.
+            try { ConfigUI.BuildRoutes(__instance, configs); }
+            catch (Exception e) { Mod.Log.Error($"[ui] route list failed: {e.Message}"); }
         }
 
         private static void UpdateBehaviourPostfix(Chemist __instance)

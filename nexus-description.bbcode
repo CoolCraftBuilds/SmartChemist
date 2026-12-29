@@ -28,6 +28,22 @@ He uses the game's own delivery behaviour, so he walks, picks up and puts down e
 handler does. No teleporting, no items appearing out of nowhere, no shopping with your bank
 balance.
 
+[size=3][b]New in 1.1.0: routes for chemists[/b][/size]
+
+Chemists now have a route list on their clipboard, the same one handlers have: pick a source,
+pick a destination, set an item filter if you want one. Up to three routes per chemist.
+
+A chemist keeps his priorities straight:
+
+[list=1]
+[*]Work his own stations
+[*]Fetch ingredients for them
+[*]Only then, walk his routes
+[/list]
+
+So a quiet chemist clears a drying rack or moves finished product along, and drops it the moment
+his stations need him again. Do not want it? Turn [i]ChemistRoutes[/i] off.
+
 [size=3][b]It plays by the rules[/b][/size]
 
 [list]
@@ -68,12 +84,13 @@ Stops a chemist crossing the room to deliver the one item that still fitted.
 chemists use any rack on the property.
 [*][b]FillLabOvens[/b] (off), [b]FillProductSlot[/b] (off) — see above.
 [*][b]FillMixingStations[/b], [b]FillChemistryStations[/b], [b]FillCauldrons[/b] — all on.
+[*][b]ChemistRoutes[/b] (on) — the route list. [i]MaxPerTrip[/i] applies to routes too.
 [*][b]CheckIntervalSeconds[/b] (2), [b]Debug[/b] (off).
 [/list]
 
 [size=3][b]Compatibility[/b][/size]
 
-Built against Schedule I 0.4.6f13. It hooks a single game method and only ever hands work to
+Version 1.1.0 is for game version [b]0.4.8 and newer[/b], tested on [b]0.4.9f5[/b]. It only ever hands work to
 chemists that are already idle, so it does not compete with mods that change what handlers do.
 Runs alongside Smart Handlers and Smart Slot Filter.
 
@@ -84,6 +101,12 @@ you do.
 
 Set [i]Debug = true[/i] and the mod writes down why every chemist is or is not fetching. Check
 the pinned post before reporting — the common cases are answered there.
+
+[size=3][b]Bugs and requests[/b][/size]
+
+Post them here, or open an issue on
+[url=https://github.com/CoolCraftBuilds/SmartChemist/issues]GitHub[/url] - that is the place I
+check most reliably.
 
 [size=3][b]Source[/b][/size]
 

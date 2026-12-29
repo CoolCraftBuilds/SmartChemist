@@ -96,7 +96,7 @@ namespace SmartChemist
             Store.SetRack(chemistGuid, rackGuid);
 
             if (Settings.Debug)
-                Mod.Log.Msg($"[supplies] {World.Safe(() => config.chemist.FullName)} -> "
+                Mod.Log.Msg($"[supplies] {World.Name(config.chemist)} -> "
                           + (item == null ? "<none>" : World.Safe(() => item.GetManagementName())));
         }
 
@@ -113,7 +113,7 @@ namespace SmartChemist
             {
                 // The rack was sold or destroyed. Say so once rather than silently
                 // leaving the chemist idle and unexplained.
-                Mod.Log.Warning($"[supplies] {World.Safe(() => config.chemist.FullName)}: the saved "
+                Mod.Log.Warning($"[supplies] {World.Name(config.chemist)}: the saved "
                               + "supply rack no longer exists. Pick a new one on the clipboard.");
                 return;
             }

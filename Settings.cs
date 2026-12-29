@@ -52,6 +52,10 @@ namespace SmartChemist
         private static MelonPreferences_Entry<bool> _fillChemistry = null!;
         private static MelonPreferences_Entry<bool> _fillCauldrons = null!;
         private static MelonPreferences_Entry<bool> _fillOvens = null!;
+        private static MelonPreferences_Entry<bool> _routes = null!;
+
+        /// <summary>Whether chemists also walk routes, once their stations need nothing.</summary>
+        public static bool Routes => _routes.Value;
 
         /// <summary>
         /// Do not walk for fewer than this many items unless the slot is empty. Without it
@@ -108,6 +112,8 @@ namespace SmartChemist
                 description: "Keep cauldrons supplied.");
             _fillOvens = _cat.CreateEntry("FillLabOvens", false,
                 description: "Fill lab ovens too. Set a slot filter first -- they accept almost anything.");
+            _routes = _cat.CreateEntry("ChemistRoutes", true,
+                description: "Give chemists a route list, walked when their stations need nothing.");
             _debug = _cat.CreateEntry("Debug", false,
                 description: "Write every decision to the log.");
 
@@ -125,6 +131,6 @@ namespace SmartChemist
                          + $"maxPerTrip={MaxPerTrip} interval={Interval}s fillProduct={FillProduct} "
                          + $"requireSupplyRack={RequireSupplyRack} minPerTrip={MinPerTrip} "
                          + $"mixing={FillMixing} chemistry={FillChemistry} cauldrons={FillCauldrons} "
-                         + $"ovens={FillOvens} debug={Debug}");
+                         + $"ovens={FillOvens} routes={Routes} debug={Debug}");
     }
 }

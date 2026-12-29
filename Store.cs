@@ -21,6 +21,17 @@ namespace SmartChemist
 
             /// <summary>chemist GUID -> rack GUID.</summary>
             public Dictionary<string, string> Supplies { get; set; } = new();
+
+            /// <summary>chemist GUID -> routes. Absent in files written before 1.1.0.</summary>
+            public Dictionary<string, List<SavedRoute>> Routes { get; set; } = new();
+        }
+
+        internal sealed class SavedRoute
+        {
+            public string From { get; set; } = "";
+            public string To { get; set; } = "";
+            public int Mode { get; set; }
+            public List<string> Items { get; set; } = new();
         }
 
         private static SaveData _data = new();
@@ -70,6 +81,25 @@ namespace SmartChemist
             _saveDue = UnityEngine.Time.realtimeSinceStartup + 1f;
         }
 
+        public static List<SavedRoute>? RoutesFor(string chemistGuid)
+            => _data.Routes.TryGetValue(chemistGuid, out var routes) ? routes : null;
+
+        /// <summary>Returns true when this differs from what was stored.</summary>
+        public static bool SetRoutes(string chemistGuid, List<SavedRoute> routes)
+        {
+            if (string.IsNullOrEmpty(chemistGuid)) return false;
+
+            var before = JsonSerializer.Serialize(RoutesFor(chemistGuid) ?? new List<SavedRoute>());
+            if (before == JsonSerializer.Serialize(routes)) return false;
+
+            if (routes.Count == 0) _data.Routes.Remove(chemistGuid);
+            else _data.Routes[chemistGuid] = routes;
+
+            _dirty = true;
+            _saveDue = UnityEngine.Time.realtimeSinceStartup + 1f;
+            return true;
+        }
+
         public static void Unload()
         {
             Flush();
@@ -111,8 +141,11 @@ namespace SmartChemist
 
                 var read = JsonSerializer.Deserialize<SaveData>(File.ReadAllText(path));
                 if (read != null) _data = read;
+                _data.Supplies ??= new();
+                _data.Routes ??= new();
 
-                Mod.Log.Msg($"[store] loaded {_data.Supplies.Count} supply rack(s) "
+                Mod.Log.Msg($"[store] loaded {_data.Supplies.Count} supply rack(s) and "
+                          + $"routes for {_data.Routes.Count} chemist(s) "
                           + $"from {System.IO.Path.GetFileName(path)}.");
             }
             catch (Exception e)
@@ -144,7 +177,7 @@ namespace SmartChemist
                 File.WriteAllText(path,
                     JsonSerializer.Serialize(_data, new JsonSerializerOptions { WriteIndented = true }));
 
-                if (Settings.Debug) Mod.Log.Msg($"[store] wrote {_data.Supplies.Count} entr(ies).");
+                if (Settings.Debug) Mod.Log.Msg($"[store] wrote {_data.Supplies.Count} supply rack(s), routes for {_data.Routes.Count} chemist(s).");
             }
             catch (Exception e)
             {

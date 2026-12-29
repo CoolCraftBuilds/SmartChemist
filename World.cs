@@ -83,7 +83,7 @@ namespace SmartChemist
             catch { return "?"; }
         }
 
-        public static string Name(Chemist chemist) => Safe(() => chemist.FullName);
+        public static string Name(Chemist chemist) => Safe(() => $"{chemist.FirstName} {chemist.LastName}".Trim());
 
         public static string Safe(Func<string> f)
         {

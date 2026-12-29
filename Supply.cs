@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Il2CppScheduleOne.Core.Items.Framework;
 using Il2CppScheduleOne.Employees;
 using Il2CppScheduleOne.ItemFramework;
 using Il2CppScheduleOne.Management;
@@ -25,9 +26,11 @@ namespace SmartChemist
     {
         private sealed class Job
         {
-            public Il2CppScheduleOne.EntityFramework.BuildableItem Station = null!;
-            public ItemSlot Slot = null!;
-            public PlaceableStorageEntity Rack = null!;
+            public ITransitEntity From = null!;
+            public ITransitEntity To = null!;
+
+            /// <summary>What to call this in the log: a supply run or a route.</summary>
+            public string Kind = "fetch";
             public ItemInstance Item = null!;
             public int Capacity;
             public bool SlotEmpty;
@@ -81,7 +84,10 @@ namespace SmartChemist
             }
             catch { return; }
 
+            // Stations first, always. A chemist whose own station is short of something has no
+            // business carrying boxes for somebody else.
             var job = FindJob(chemist, behaviour);
+            if (job == null && Settings.Routes) job = FindRoute(chemist, behaviour);
             if (job == null) return;
 
             Assign(chemist, behaviour, job);
@@ -147,7 +153,7 @@ namespace SmartChemist
 
             if (racks.Count == 0) { Why(chemist, "no usable rack"); return null; }
 
-            Job? best = null;
+            var topUps = new List<Job>();
             var slotsSeen = 0;
 
             foreach (var (station, slot) in Targets(config))
@@ -156,18 +162,18 @@ namespace SmartChemist
 
                 foreach (var rack in racks)
                 {
-                    var job = MatchIn(rack, station, slot);
-                    if (job == null) continue;
-
-                    // An empty slot is a station that cannot work at all; a partly filled
-                    // one is only a smaller batch later. Nothing else about the ordering
-                    // matters enough to sort on.
-                    if (job.SlotEmpty) { if (Reachable(behaviour, job)) return job; continue; }
-                    best ??= job;
+                    foreach (var job in MatchIn(rack, station, slot))
+                    {
+                        // An empty slot is a station that cannot work at all; a partly filled
+                        // one is only a smaller batch later. Nothing else about the ordering
+                        // matters enough to sort on.
+                        if (!job.SlotEmpty) { topUps.Add(job); continue; }
+                        if (Reachable(behaviour, job)) return job;
+                    }
                 }
             }
 
-            if (best == null)
+            if (topUps.Count == 0)
             {
                 Why(chemist, $"nothing needed: {slotsSeen} input slot(s) checked against "
                            + $"{World.Describe(new ITransitEntity(racks[0].Pointer))}, none with room "
@@ -175,7 +181,60 @@ namespace SmartChemist
                 return null;
             }
 
-            return Reachable(behaviour, best) ? best : null;
+            // One refused delivery must not hold up the rest. Trying only the first one left a
+            // chemist asking for the same impossible trip every two seconds.
+            foreach (var job in topUps)
+                if (Reachable(behaviour, job)) return job;
+
+            Why(chemist, $"all {topUps.Count} possible top-up(s) refused");
+            return null;
+        }
+
+        /// <summary>
+        /// The first route on the list with something to move, the same order a handler uses.
+        /// The game's own readiness check answers filter, stock and room in one go.
+        /// </summary>
+        private static Job? FindRoute(Chemist chemist, MoveItemBehaviour behaviour)
+        {
+            var routes = RouteField.RoutesOf(chemist);
+            if (routes == null || routes.Count == 0) return null;
+
+            for (var i = 0; i < routes.Count; i++)
+            {
+                var route = routes[i];
+                if (route == null) continue;
+
+                try
+                {
+                    if (!route.AreEntitiesNonNull()) continue;
+
+                    var item = route.GetItemReadyToMove();
+                    if (item == null) continue;
+
+                    var room = route.Destination.GetInputCapacityForItem(item, chemist, true);
+                    var amount = Math.Min(room, item.Cast<BaseItemInstance>().Quantity);
+                    if (amount < 1) continue;
+
+                    var job = new Job
+                    {
+                        From = route.Source,
+                        To = route.Destination,
+                        Item = item,
+                        Capacity = amount,
+                        Kind = "route",
+                    };
+
+                    if (Reachable(behaviour, job)) return job;
+                }
+                catch (Exception e)
+                {
+                    if (Settings.Debug && Throttle($"route|{chemist.Pointer}|{i}", 30f))
+                        Mod.Log.Warning($"[route] {World.Name(chemist)}, route {i + 1}: {e.Message}");
+                }
+            }
+
+            Why(chemist, $"none of {routes.Count} route(s) has anything to move");
+            return null;
         }
 
         /// <summary>
@@ -266,11 +325,12 @@ namespace SmartChemist
         /// free space in one number. Asking it beats reasoning about what counts as a
         /// mixer: the station already knows, and its answer is the one that decides.
         /// </summary>
-        private static Job? MatchIn(PlaceableStorageEntity rack,
+        private static List<Job> MatchIn(PlaceableStorageEntity rack,
             Il2CppScheduleOne.EntityFramework.BuildableItem station, ItemSlot slot)
         {
+            var jobs = new List<Job>();
             var stock = rack.OutputSlots;
-            if (stock == null) return null;
+            if (stock == null) return jobs;
 
             for (var i = 0; i < stock.Count; i++)
             {
@@ -292,18 +352,17 @@ namespace SmartChemist
                 // that station is doing nothing at all until something arrives.
                 if (!empty && capacity < Settings.MinPerTrip) continue;
 
-                return new Job
+                jobs.Add(new Job
                 {
-                    Station = station,
-                    Slot = slot,
-                    Rack = rack,
+                    From = new ITransitEntity(rack.Pointer),
+                    To = new ITransitEntity(station.Pointer),
                     Item = item,
                     Capacity = capacity,
                     SlotEmpty = empty,
-                };
+                });
             }
 
-            return null;
+            return jobs;
         }
 
         // ---- can it actually be walked ------------------------------------------
@@ -316,8 +375,8 @@ namespace SmartChemist
         /// </summary>
         private static bool Reachable(MoveItemBehaviour behaviour, Job job)
         {
-            var source = new ITransitEntity(job.Rack.Pointer);
-            var destination = new ITransitEntity(job.Station.Pointer);
+            var source = job.From;
+            var destination = job.To;
             var key = World.Key(source) + "|" + World.Key(destination);
             var now = UnityEngine.Time.realtimeSinceStartup;
 
@@ -343,12 +402,14 @@ namespace SmartChemist
                 }
 
                 // Item-specific, so not cached: the same route is fine for one item and
-                // refused for another.
-                if (!behaviour.IsTransitRouteValid(route, World.ItemId(job.Item)))
+                // refused for another. Ask with the item itself, never with its ID: by ID the
+                // game judges the first stack of that name, so a rack holding two qualities
+                // had the right one refused because of the wrong one in front of it.
+                if (!behaviour.IsTransitRouteValid(route, job.Item, out var reason))
                 {
-                    if (Settings.Debug)
+                    if (Settings.Debug && Throttle($"refused|{key}|{World.ItemId(job.Item)}|{reason}", 30f))
                         Mod.Log.Msg($"[skip] {World.Describe(source)} -> {World.Describe(destination)} "
-                                  + $"for {World.ItemId(job.Item)}: the game rejects the route.");
+                                  + $"for {World.ItemId(job.Item)}: the game rejects the route ({reason}).");
                     return false;
                 }
 
@@ -389,9 +450,9 @@ namespace SmartChemist
                 _handedOver[chemist.Pointer] = UnityEngine.Time.realtimeSinceStartup;
 
                 if (Settings.Debug)
-                    Mod.Log.Msg($"[fetch] {World.Name(chemist)}: {amount}x {World.ItemId(job.Item)} "
-                              + $"from {World.Describe(new ITransitEntity(job.Rack.Pointer))} "
-                              + $"to {World.Describe(new ITransitEntity(job.Station.Pointer))}"
+                    Mod.Log.Msg($"[{job.Kind}] {World.Name(chemist)}: {amount}x {World.ItemId(job.Item)} "
+                              + $"from {World.Describe(job.From)} "
+                              + $"to {World.Describe(job.To)}"
                               + $"{(job.SlotEmpty ? " (slot was empty)" : "")}");
             }
             catch (Exception e)
@@ -411,6 +472,7 @@ namespace SmartChemist
 
             _assigned.Clear();
             _nextCheck.Clear();
+            _handedOver.Clear();
             _reachable.Clear();
         }
     }

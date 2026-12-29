@@ -69,6 +69,98 @@ namespace SmartChemist
             }
         }
 
+        // ---- routes ---------------------------------------------------------------
+
+        private const string RoutesName = "SmartChemist_Routes";
+
+        // Measured from the 0.4.9 prefabs: the station list (header plus four rows) ends 279
+        // below the top once the Supplies row has pushed it down 46.
+        // The list needs 62.5 for its headings plus 30 per route, so three routes on a page of
+        // 475 leave room to keep it clear of the stations.
+        private const float RoutesTop = 321f;
+
+        private static GameObject? _routesRow;
+        private static float _lastSeen = -100f;
+        private static float _nextCapture;
+
+        /// <summary>
+        /// Puts the handler's own route list on the chemist's clipboard, copied from the
+        /// handler panel prefab. It is the game's control, so picking ends and setting an
+        /// item filter work the way a player already knows.
+        /// </summary>
+        public static void BuildRoutes(ChemistConfigPanel panel,
+            Il2CppSystem.Collections.Generic.List<EntityConfiguration> configs)
+        {
+            if (!Settings.Enabled || !Settings.Routes || panel == null || configs == null) return;
+
+            var parent = panel.transform;
+            var row = parent.Find(RoutesName);
+
+            if (row == null)
+            {
+                var manager = ManagementInterface.Instance;
+                if (manager == null) { Warn("no management interface."); return; }
+
+                var prefab = manager.GetConfigPanelPrefab(EConfigurableType.Packager);
+                var handler = prefab == null ? null : prefab.TryCast<PackagerConfigPanel>();
+                var template = handler == null ? null : handler.RoutesUI;
+                if (template == null) { Warn("the handler panel has no route list to copy."); return; }
+
+                var go = UnityEngine.Object.Instantiate(template.gameObject, parent);
+                go.name = RoutesName;
+                go.SetActive(true);
+                row = go.transform;
+
+                var rect = go.GetComponent<RectTransform>();
+                rect.anchoredPosition = new Vector2(rect.anchoredPosition.x,
+                                                    -(RoutesTop + rect.sizeDelta.y * 0.5f));
+                if (Settings.Debug)
+                    Mod.Log.Msg($"[ui] copied the handler route list: pos={rect.anchoredPosition} "
+                              + $"size={rect.sizeDelta} panel={panel.GetComponent<RectTransform>().rect.size}");
+            }
+
+            var ui = row.GetComponent<RouteListFieldUI>();
+            if (ui == null) { Warn("the copied route list lost its component."); return; }
+
+            var fields = new Il2CppSystem.Collections.Generic.List<RouteListField>();
+            for (var i = 0; i < configs.Count; i++)
+            {
+                var config = configs[i] == null ? null : configs[i].TryCast<ChemistConfiguration>();
+                if (config == null) continue;
+
+                var field = RouteField.For(config);
+                if (field != null) fields.Add(field);
+            }
+
+            row.gameObject.SetActive(fields.Count > 0);
+            if (fields.Count == 0) return;
+
+            ui.Bind(fields);
+            _routesRow = row.gameObject;
+
+            if (Settings.Debug) Mod.Log.Msg($"[ui] route list bound to {fields.Count} chemist(s).");
+        }
+
+        /// <summary>
+        /// Notes route edits while the list is on screen and for a moment after, so the last
+        /// change before the clipboard is put away is not missed.
+        /// </summary>
+        public static void Tick()
+        {
+            var now = Time.realtimeSinceStartup;
+            if (_routesRow != null && _routesRow.activeInHierarchy) _lastSeen = now;
+            if (now - _lastSeen > 2f || now < _nextCapture) return;
+
+            _nextCapture = now + 0.25f;
+            RouteField.Capture();
+        }
+
+        public static void Reset()
+        {
+            _routesRow = null;
+            _lastSeen = -100f;
+        }
+
         private static RectTransform? FindOrClone(Transform parent, RectTransform template)
         {
             var existing = parent.Find(RowName);
