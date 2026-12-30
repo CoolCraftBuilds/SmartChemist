@@ -3,7 +3,7 @@ using MelonLoader;
 
 // The fifth argument is the download link, which is where MelonLoader points a player
 // asking where an installed mod came from.
-[assembly: MelonInfo(typeof(SmartChemist.Mod), "Smart Chemists", "1.1.0", "CoolCraftBuilds",
+[assembly: MelonInfo(typeof(SmartChemist.Mod), "Smart Chemists", "1.1.1", "CoolCraftBuilds",
     "https://www.nexusmods.com/schedule1/mods/2504")]
 // A separate declaration, because the UpdatesChecker mod reads neither the link above nor
 // MelonInfo -- it looks for exactly this metadata key. Without it every install is logged as

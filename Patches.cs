@@ -2,11 +2,12 @@ using System;
 using System.Reflection;
 using HarmonyLib;
 using Il2CppScheduleOne.Employees;
+using Il2CppScheduleOne.NPCs.Behaviour;
 
 namespace SmartChemist
 {
     /// <summary>
-    /// One hook. A postfix on Chemist.UpdateBehaviour is the moment the game has just
+    /// The main hook: a postfix on Chemist.UpdateBehaviour is the moment the game has just
     /// decided what this chemist should be doing -- if the answer was "nothing", that is
     /// exactly when a delivery may be handed over.
     /// </summary>
@@ -14,6 +15,10 @@ namespace SmartChemist
     {
         public static void Apply(HarmonyLib.Harmony harmony)
         {
+            // Notes every delivery the moment it is handed out, so ours never replaces one the
+            // game gave this chemist in the same call.
+            Patch(harmony, typeof(MoveItemBehaviour), "Initialize", nameof(InitializePostfix));
+
             Patch(harmony, typeof(Chemist), "UpdateBehaviour", nameof(UpdateBehaviourPostfix));
 
             // Registered separately so that losing the UI does not cost the feature: a
@@ -65,6 +70,15 @@ namespace SmartChemist
             // Apart from the row above, so that losing one does not cost the other.
             try { ConfigUI.BuildRoutes(__instance, configs); }
             catch (Exception e) { Mod.Log.Error($"[ui] route list failed: {e.Message}"); }
+        }
+
+        private static void InitializePostfix(MoveItemBehaviour __instance)
+        {
+            try { Supply.NoteJob(__instance); }
+            catch (Exception e)
+            {
+                if (Settings.Debug) Mod.Log.Warning($"job note failed: {e.Message}");
+            }
         }
 
         private static void UpdateBehaviourPostfix(Chemist __instance)

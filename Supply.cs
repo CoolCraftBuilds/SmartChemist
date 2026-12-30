@@ -77,8 +77,14 @@ namespace SmartChemist
                 }
 
                 // A job assigned a moment ago has not become active yet, so a short hold
-                // takes the place of the Enabled check.
-                if (_handedOver.TryGetValue(key, out var when) && now - when < 5f) return;
+                // takes the place of the Enabled check. This covers the game's own jobs too:
+                // it can hand one out in the very call this runs behind, and without the hold
+                // a supply run would replace it.
+                if (_handedOver.TryGetValue(behaviour.Pointer, out var when) && now - when < 5f)
+                {
+                    Why(chemist, "just got a job");
+                    return;
+                }
 
                 if (chemist.IsAnyWorkInProgress()) { Why(chemist, "working"); return; }
             }
@@ -447,7 +453,7 @@ namespace SmartChemist
 
                 behaviour.Initialize(job.Route, job.Item.GetCopy(1), amount, false);
                 behaviour.Enable();
-                _handedOver[chemist.Pointer] = UnityEngine.Time.realtimeSinceStartup;
+                NoteJob(behaviour);
 
                 if (Settings.Debug)
                     Mod.Log.Msg($"[{job.Kind}] {World.Name(chemist)}: {amount}x {World.ItemId(job.Item)} "
@@ -459,6 +465,13 @@ namespace SmartChemist
             {
                 Mod.Log.Warning($"could not hand {World.Name(chemist)} a delivery: {e.Message}");
             }
+        }
+
+        /// <summary>Called for every delivery any employee is given, by the game or by a mod.</summary>
+        public static void NoteJob(MoveItemBehaviour behaviour)
+        {
+            if (behaviour == null) return;
+            _handedOver[behaviour.Pointer] = UnityEngine.Time.realtimeSinceStartup;
         }
 
         /// <summary>Called when a save is left, so nothing points at a destroyed world.</summary>
